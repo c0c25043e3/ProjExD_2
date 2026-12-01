@@ -1,3 +1,4 @@
+import math
 import os
 import random
 import sys
@@ -29,6 +30,8 @@ def check_bound(rct: pg.Rect) -> tuple[bool, bool]:
         tate = False
     return yoko, tate
 
+
+#1. ゲームオーバー画面（こうかとん画像の切替と「GameOver」表示）
 def gameover(screen: pg.Surface) -> None:
     """
     ゲームオーバー時に黒文字で「Game Over」と
@@ -55,6 +58,8 @@ def gameover(screen: pg.Surface) -> None:
     pg.display.update()
     time.sleep(5)
 
+
+#2. 時間とともに爆弾が拡大，加速する
 def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
     """
     サイズの異なる爆弾Surfaceを要素としたリストと加速度リストを返す関数
@@ -70,6 +75,8 @@ def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
     bb_accs = [a for a in range(1, 11)]
     return bb_imgs, bb_accs
 
+
+#3. 飛ぶ方向に従ってこうかとん画像を切り替える
 def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
     kk_img = pg.image.load("fig/3.png")
     kk_img_flip = pg.transform.flip(kk_img, True, False)
@@ -85,7 +92,25 @@ def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
         (+5, 5): pg.transform.rotozoom(kk_img_flip, -45, 0.9),  # 右下
     }
     return kk_dict
-    
+
+
+#4. 追従型爆弾（爆弾がこうかとんに近づくように移動する）
+def calc_orientation(org: pg.Rect, dst: pg.Rect, current_xy: tuple[float, float]) -> tuple[float, float]:
+    """
+    orgから見てdstがある方向を向くように正規化した方向ベクトルを返す関数
+    引数1 org：爆弾Rect
+    引数2 dst：こうかとんRect
+    引数3 current_xy：現在の移動方向ベクトルタプル
+    戻り値：正規化後方向ベクトル または 現在の移動方向ベクトル
+    """
+    dx = dst.centerx - org.centerx
+    dy = dst.centery - org.centery
+    norm = math.sqrt(dx ** 2 + dy ** 2)
+    if norm < 300:  # 距離が300未満なら慣性として現在の方向に移動する
+        return current_xy
+    vx = dx / norm * math.sqrt(50)
+    vy = dy / norm * math.sqrt(50)
+    return vx, vy
 
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
@@ -94,7 +119,7 @@ def main():
     kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
-    kk_imgs = get_kk_imgs()
+    kk_imgs = get_kk_imgs()  #方向転換関数の呼び出し
     bb_imgs, bb_accs = init_bb_imgs()
     bb_rct = bb_imgs[0].get_rect()  #爆弾Rectの取得
     bb_rct.centerx = random.randint(0, WIDTH)  #爆弾の初期横座標
@@ -124,7 +149,8 @@ def main():
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  #更新前の位置に戻す
 
         screen.blit(kk_img, kk_rct)
-        kk_img = kk_imgs[tuple(sum_mv)]
+        kk_img = kk_imgs[tuple(sum_mv)]  #画像の切り替え
+        vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))  #追従型爆弾の関数呼び出し
         avx = vx * bb_accs[min(tmr // 500, 9)]
         avy = vy * bb_accs[min(tmr // 500, 9)]
         bb_img = bb_imgs[min(tmr // 500, 9)]
