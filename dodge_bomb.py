@@ -119,7 +119,7 @@ def main():
     kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
-    kk_imgs = get_kk_imgs()  #方向転換関数の呼び出し
+    kk_imgs = get_kk_imgs()
     bb_imgs, bb_accs = init_bb_imgs()
     bb_rct = bb_imgs[0].get_rect()  #爆弾Rectの取得
     bb_rct.centerx = random.randint(0, WIDTH)  #爆弾の初期横座標
@@ -149,8 +149,8 @@ def main():
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  #更新前の位置に戻す
 
         screen.blit(kk_img, kk_rct)
-        kk_img = kk_imgs[tuple(sum_mv)]  #画像の切り替え
-        vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))  #追従型爆弾の関数呼び出し
+        kk_img = kk_imgs[tuple(sum_mv)]
+        vx, vy = calc_orientation(bb_rct, kk_rct, (vx, vy))  
         avx = vx * bb_accs[min(tmr // 500, 9)]
         avy = vy * bb_accs[min(tmr // 500, 9)]
         bb_img = bb_imgs[min(tmr // 500, 9)]
@@ -167,7 +167,6 @@ def main():
         pg.display.update()
         tmr += 1
         clock.tick(50)
-
 
 if __name__ == "__main__":
     pg.init()
