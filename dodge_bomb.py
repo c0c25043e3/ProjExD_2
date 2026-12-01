@@ -55,7 +55,20 @@ def gameover(screen: pg.Surface) -> None:
     pg.display.update()
     time.sleep(5)
 
-
+def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
+    """
+    サイズの異なる爆弾Surfaceを要素としたリストと加速度リストを返す関数
+    引数：なし
+    戻り値：タプル（爆弾Surfaceのリスト, 加速度のリスト）
+    """
+    bb_imgs = []
+    for r in range(1, 11):
+        bb_img = pg.Surface((20 * r, 20 * r))
+        pg.draw.circle(bb_img, (255, 0, 0), (10 * r, 10 * r), 10 * r)
+        bb_img.set_colorkey((0, 0, 0))
+        bb_imgs.append(bb_img)
+    bb_accs = [a for a in range(1, 11)]
+    return bb_imgs, bb_accs
 
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
@@ -64,10 +77,8 @@ def main():
     kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
-    bb_img = pg.Surface((20, 20))  #空のSurfaceの作成
-    pg.draw.circle(bb_img, (255, 0, 0), (10, 10), 10)  #赤い円を描く
-    bb_img.set_colorkey((0, 0, 0))  #黒部分の透過
-    bb_rct = bb_img.get_rect()  #爆弾Rectの取得
+    bb_imgs, bb_accs = init_bb_imgs()
+    bb_rct = bb_imgs[0].get_rect()  #爆弾Rectの取得
     bb_rct.centerx = random.randint(0, WIDTH)  #爆弾の初期横座標
     bb_rct.centery = random.randint(0, HEIGHT)  #爆弾の初期縦座標
     vx, vy = +5, +5 #爆弾の速度
@@ -85,14 +96,6 @@ def main():
 
         key_lst = pg.key.get_pressed()
         sum_mv = [0, 0]
-        #  if key_lst[pg.K_UP]:
-        #   sum_mv[1] -= 5
-        #  if key_lst[pg.K_DOWN]:
-        #   sum_mv[1] += 5
-        #  if key_lst[pg.K_LEFT]:
-        #   sum_mv[0] -= 5
-        #  if key_lst[pg.K_RIGHT]:
-        #   sum_mv[0] += 5
         for key, mv in DELTA.items():
             if key_lst[key]:
                 sum_mv[0] += mv[0]
@@ -102,7 +105,14 @@ def main():
         if check_bound(kk_rct) != (True, True):  #横か縦のどちらかがはみ出ていたら
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  #更新前の位置に戻す
         screen.blit(kk_img, kk_rct)
-        bb_rct.move_ip(vx, vy)
+
+        avx = vx * bb_accs[min(tmr // 500, 9)]
+        avy = vy * bb_accs[min(tmr // 500, 9)]
+        bb_img = bb_imgs[min(tmr // 500, 9)]
+        bb_rct.width = bb_img.get_rect().width
+        bb_rct.height = bb_img.get_rect().height
+        bb_rct.move_ip(avx, avy)
+
         yoko, tate = check_bound(bb_rct)
         if not yoko:
             vx *= -1
