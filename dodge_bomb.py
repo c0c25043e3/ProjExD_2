@@ -70,6 +70,23 @@ def init_bb_imgs() -> tuple[list[pg.Surface], list[int]]:
     bb_accs = [a for a in range(1, 11)]
     return bb_imgs, bb_accs
 
+def get_kk_imgs() -> dict[tuple[int, int], pg.Surface]:
+    kk_img = pg.image.load("fig/3.png")
+    kk_img_flip = pg.transform.flip(kk_img, True, False)
+    kk_dict = {
+        (0, 0): pg.transform.rotozoom(kk_img, 0, 0.9),  #キー押下がない場合
+        (5, 0): pg.transform.rotozoom(kk_img_flip, 0, 0.9),  # 右
+        (5, -5): pg.transform.rotozoom(kk_img_flip, 45, 0.9),  # 右上
+        (0, -5): pg.transform.rotozoom(kk_img_flip, 90, 0.9),  # 上
+        (-5, -5): pg.transform.rotozoom(kk_img, -45, 0.9),  # 左上
+        (-5, 0): pg.transform.rotozoom(kk_img, 0, 0.9),  # 左
+        (-5, 5): pg.transform.rotozoom(kk_img, 45, 0.9),  # 左下
+        (0, 5): pg.transform.rotozoom(kk_img_flip, -90, 0.9),  # 下
+        (+5, 5): pg.transform.rotozoom(kk_img_flip, -45, 0.9),  # 右下
+    }
+    return kk_dict
+    
+
 def main():
     pg.display.set_caption("逃げろ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
@@ -77,6 +94,7 @@ def main():
     kk_img = pg.transform.rotozoom(pg.image.load("fig/3.png"), 0, 0.9)
     kk_rct = kk_img.get_rect()
     kk_rct.center = 300, 200
+    kk_imgs = get_kk_imgs()
     bb_imgs, bb_accs = init_bb_imgs()
     bb_rct = bb_imgs[0].get_rect()  #爆弾Rectの取得
     bb_rct.centerx = random.randint(0, WIDTH)  #爆弾の初期横座標
@@ -104,8 +122,9 @@ def main():
         kk_rct.move_ip(sum_mv)
         if check_bound(kk_rct) != (True, True):  #横か縦のどちらかがはみ出ていたら
             kk_rct.move_ip(-sum_mv[0], -sum_mv[1])  #更新前の位置に戻す
-        screen.blit(kk_img, kk_rct)
 
+        screen.blit(kk_img, kk_rct)
+        kk_img = kk_imgs[tuple(sum_mv)]
         avx = vx * bb_accs[min(tmr // 500, 9)]
         avy = vy * bb_accs[min(tmr // 500, 9)]
         bb_img = bb_imgs[min(tmr // 500, 9)]
